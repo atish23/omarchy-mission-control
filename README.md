@@ -1,21 +1,21 @@
-# Window overview for Omarchy
+# Mission Control for Omarchy
 
 Live thumbnails of every open window, grouped by workspace. An overlay plugin for the Omarchy shell.
 
 ## Install
 
-    omarchy plugin add https://github.com/atish23/omarchy-window-overview.git --enable
+    omarchy plugin add https://github.com/atish23/omarchy-mission-control.git --enable
 
 ## Open it
 
 Toggle command:
 
-    omarchy-shell shell toggle atish23.window-overview {}
+    omarchy-shell shell toggle atish23.mission-control {}
 
 Middle mouse click, in `~/.config/hypr/bindings.lua`:
 
 ```lua
-o.bind("mouse:274", "Open windows", "omarchy-shell shell toggle atish23.window-overview {}")
+o.bind("mouse:274", "Mission Control", "omarchy-shell shell toggle atish23.mission-control {}")
 ```
 
 Binding the middle button this way takes it away from apps (paste, open in new tab).
@@ -24,7 +24,7 @@ Three-finger swipe up, in `~/.config/hypr/input.lua`:
 
 ```lua
 hl.gesture({ fingers = 3, direction = "up", action = "unset" })
-hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.dsp.exec_cmd("omarchy-shell shell toggle atish23.window-overview {}")) end })
+hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.dsp.exec_cmd("omarchy-shell shell toggle atish23.mission-control {}")) end })
 ```
 
 ## Use it

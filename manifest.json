@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "id": "atish23.window-overview",
-  "name": "Window overview",
+  "id": "atish23.mission-control",
+  "name": "Mission Control",
   "version": "1.0.0",
   "author": "atish23",
   "description": "Thumbnail tiles of every open window, grouped by workspace",

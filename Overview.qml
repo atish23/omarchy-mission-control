@@ -52,7 +52,7 @@ Item {
 
   function dismiss() {
     opened = false
-    if (shell) shell.hide((manifest && manifest.id) || "atish23.window-overview")
+    if (shell) shell.hide((manifest && manifest.id) || "atish23.mission-control")
   }
 
   // Hand the commands to a detached process before closing: closing unloads this
@@ -88,7 +88,7 @@ Item {
   OverlayWindow {
     id: panel
     shown: root.opened
-    WlrLayershell.namespace: "omarchy-window-overview"
+    WlrLayershell.namespace: "omarchy-mission-control"
 
     Rectangle { anchors.fill: parent; color: Commons.Color.menu.scrim }
     MouseArea {
