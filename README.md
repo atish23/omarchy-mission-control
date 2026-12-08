@@ -2,6 +2,8 @@
 
 Live thumbnails of every open window, grouped by workspace. An overlay plugin for the Omarchy shell.
 
+![Mission Control showing windows grouped by workspace](screenshot.png)
+
 ## Install
 
     omarchy plugin add https://github.com/atish23/omarchy-mission-control.git --enable
