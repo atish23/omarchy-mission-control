@@ -36,3 +36,5 @@ hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.d
 - Workspaces sit side by side, and thumbnails resize to fit one screen.
 
 Tested on Omarchy 4.6.0 with Hyprland 0.57.2.
+
+Not affiliated with or endorsed by Apple. "Mission Control" is Apple's name for a similar macOS feature.
