@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "atish23.window-overview",
+  "name": "Window overview",
+  "version": "1.0.0",
+  "author": "atish23",
+  "description": "Thumbnail tiles of every open window, grouped by workspace",
+  "kinds": ["overlay"],
+  "entryPoints": { "overlay": "Overview.qml" }
+}
