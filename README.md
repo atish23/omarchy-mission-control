@@ -33,5 +33,6 @@ hl.gesture({ fingers = 3, direction = "up", action = function() hl.dispatch(hl.d
 - Click a workspace box to go to that workspace.
 - `1`-`9`, or arrows and `Enter`, pick a window.
 - `Esc`, or a click outside, closes it.
+- Workspaces sit side by side, and thumbnails resize to fit one screen.
 
 Tested on Omarchy 4.6.0 with Hyprland 0.57.2.

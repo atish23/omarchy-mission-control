@@ -14,9 +14,47 @@ Item {
   property bool opened: false
   property int selectedIndex: 0
 
-  readonly property int tileWidth: Style.space(260)
-  readonly property int tileHeight: Style.space(160)
+  readonly property int tileWidth: layout.tile
+  readonly property int tileHeight: Math.round(tileWidth * 0.62)
   readonly property int gap: Style.space(12)
+  readonly property int availableWidth: panel.width - Style.space(40)
+  readonly property int availableHeight: panel.height - Style.space(60)
+
+  // The largest thumbnail size at which every workspace fits on screen. Only
+  // when even the smallest does not fit does the overview scroll.
+  readonly property var layout: {
+    var smallest = Style.space(160)
+    for (var tile = Style.space(360); tile > smallest; tile -= Style.space(10)) {
+      var fit = arrange(tile)
+      if (fit.height <= availableHeight) return fit
+    }
+    return arrange(smallest)
+  }
+
+  // Workspace boxes go side by side, wrapping down once the width is full.
+  function arrange(tile) {
+    var rows = [], row = [], rowWidth = 0, rowHeight = 0, height = 0
+    var tileTotal = Math.round(tile * 0.62) + Math.ceil(Style.font.body * 1.5) + gap
+    var labelHeight = Math.ceil(Style.font.subtitle * 1.5)
+    var maxColumns = Math.max(1, Math.floor((availableWidth - gap) / (tile + gap)))
+    for (var i = 0; i < groups.length; i++) {
+      var count = groups[i].items.length
+      var columns = Math.min(count, maxColumns)
+      var lines = Math.ceil(count / columns)
+      var boxWidth = columns * (tile + gap) + gap
+      var boxHeight = labelHeight + lines * (tileTotal + gap) + gap * 2
+      if (row.length && rowWidth + gap + boxWidth > availableWidth) {
+        rows.push(row)
+        height += rowHeight + gap
+        row = []; rowWidth = 0; rowHeight = 0
+      }
+      rowWidth += (row.length ? gap : 0) + boxWidth
+      rowHeight = Math.max(rowHeight, boxHeight)
+      row.push({ group: groups[i], columns: columns })
+    }
+    if (row.length) { rows.push(row); height += rowHeight }
+    return { tile: tile, rows: rows, height: height }
+  }
 
   // Windows in workspace order, special workspaces last.
   readonly property var windows: {
@@ -114,8 +152,9 @@ Item {
 
     Flickable {
       anchors.centerIn: parent
-      width: Math.min(column.implicitWidth, parent.width - Style.space(40))
-      height: Math.min(column.implicitHeight, parent.height - Style.space(60))
+      width: Math.min(column.implicitWidth, root.availableWidth)
+      height: Math.min(column.implicitHeight, root.availableHeight)
+      interactive: contentHeight > height
       contentWidth: width
       contentHeight: column.implicitHeight
       clip: true
@@ -134,92 +173,101 @@ Item {
         }
 
         Repeater {
-          model: root.groups
+          model: root.layout.rows
 
-          Rectangle {
-            id: groupCard
+          Row {
+            id: boxRow
             required property var modelData
-            // As many tiles per row as fit on the screen.
-            readonly property int perRow: Math.max(1, Math.min(modelData.items.length,
-              Math.floor((panel.width - Style.space(40) - root.gap) / (root.tileWidth + root.gap))))
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: root.gap
 
-            width: Math.max(grid.implicitWidth, label.implicitWidth) + root.gap * 2
-            height: label.implicitHeight + grid.implicitHeight + root.gap * 3
-            radius: Style.cornerRadius
-            color: Commons.Color.menu.background
-            border.color: Commons.Color.menu.border
-            border.width: 1
+            Repeater {
+              model: boxRow.modelData
 
-            MouseArea { anchors.fill: parent; onClicked: root.focusGroup(groupCard.modelData) }
+              Rectangle {
+                id: groupCard
+                required property var modelData
+                readonly property var group: modelData.group
 
-            Text {
-              id: label
-              x: root.gap
-              y: root.gap
-              textFormat: Text.PlainText
-              text: groupCard.modelData.id > 0
-                ? strings.t("workspace").arg(groupCard.modelData.name)
-                : groupCard.modelData.name
-              color: Commons.Color.menu.text
-              font.family: Style.font.menuFamily
-              font.pixelSize: Style.font.subtitle
-              font.bold: true
-            }
+                width: Math.max(grid.implicitWidth, label.implicitWidth) + root.gap * 2
+                height: label.implicitHeight + grid.implicitHeight + root.gap * 3
+                radius: Style.cornerRadius
+                color: Commons.Color.menu.background
+                border.color: Commons.Color.menu.border
+                border.width: 1
 
-            Grid {
-              id: grid
-              x: root.gap
-              y: label.y + label.implicitHeight + root.gap
-              columns: groupCard.perRow
-              spacing: root.gap
+                MouseArea { anchors.fill: parent; onClicked: root.focusGroup(groupCard.group) }
 
-              Repeater {
-                model: groupCard.modelData.items
+                Text {
+                  id: label
+                  x: root.gap
+                  y: root.gap
+                  textFormat: Text.PlainText
+                  text: groupCard.group.id > 0
+                    ? strings.t("workspace").arg(groupCard.group.name)
+                    : groupCard.group.name
+                  color: Commons.Color.menu.text
+                  font.family: Style.font.menuFamily
+                  font.pixelSize: Style.font.subtitle
+                  font.bold: true
+                }
 
-                Rectangle {
-                  id: tile
-                  required property var modelData
-                  readonly property bool selected: modelData.index === root.selectedIndex
+                Grid {
+                  id: grid
+                  x: root.gap
+                  y: label.y + label.implicitHeight + root.gap
+                  columns: groupCard.modelData.columns
+                  spacing: root.gap
 
-                  width: root.tileWidth
-                  height: root.tileHeight + title.implicitHeight + root.gap
-                  radius: Style.cornerRadius
-                  color: selected ? Commons.Color.menu.selectedBackground : "transparent"
+                  Repeater {
+                    model: groupCard.group.items
 
-                  Item {
-                    id: frame
-                    x: Style.space(6)
-                    y: Style.space(6)
-                    width: parent.width - Style.space(12)
-                    height: root.tileHeight - Style.space(6)
+                    Rectangle {
+                      id: tile
+                      required property var modelData
+                      readonly property bool selected: modelData.index === root.selectedIndex
 
-                    ScreencopyView {
-                      anchors.centerIn: parent
-                      captureSource: root.opened ? tile.modelData.window.wayland : null
-                      constraintSize: Qt.size(frame.width, frame.height)
-                      live: root.opened
+                      width: root.tileWidth
+                      height: root.tileHeight + title.implicitHeight + root.gap
+                      radius: Style.cornerRadius
+                      color: selected ? Commons.Color.menu.selectedBackground : "transparent"
+
+                      Item {
+                        id: frame
+                        x: Style.space(6)
+                        y: Style.space(6)
+                        width: parent.width - Style.space(12)
+                        height: root.tileHeight - Style.space(6)
+
+                        ScreencopyView {
+                          anchors.centerIn: parent
+                          captureSource: root.opened ? tile.modelData.window.wayland : null
+                          constraintSize: Qt.size(frame.width, frame.height)
+                          live: root.opened
+                        }
+                      }
+
+                      Text {
+                        id: title
+                        x: Style.space(8)
+                        y: root.tileHeight + Style.space(4)
+                        width: parent.width - Style.space(16)
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                        text: (tile.modelData.index < 9 ? (tile.modelData.index + 1) + ". " : "") + tile.modelData.window.title
+                        color: tile.selected ? Commons.Color.menu.selectedText : Commons.Color.menu.text
+                        font.family: Style.font.menuFamily
+                        font.pixelSize: Style.font.body
+                      }
+
+                      MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onEntered: root.selectedIndex = tile.modelData.index
+                        onClicked: root.focusWindow(tile.modelData.window)
+                      }
                     }
-                  }
-
-                  Text {
-                    id: title
-                    x: Style.space(8)
-                    y: root.tileHeight + Style.space(4)
-                    width: parent.width - Style.space(16)
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    horizontalAlignment: Text.AlignHCenter
-                    text: (tile.modelData.index < 9 ? (tile.modelData.index + 1) + ". " : "") + tile.modelData.window.title
-                    color: tile.selected ? Commons.Color.menu.selectedText : Commons.Color.menu.text
-                    font.family: Style.font.menuFamily
-                    font.pixelSize: Style.font.body
-                  }
-
-                  MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onEntered: root.selectedIndex = tile.modelData.index
-                    onClicked: root.focusWindow(tile.modelData.window)
                   }
                 }
               }
